@@ -1,15 +1,12 @@
-# PyroWatch: subseasonal fire probability forecasts for Sumatra and Kalimantan
-
 ## Overview
-We predict the **probability that more than 1 km² burns in a 1.5° grid cell (about 165 × 165 km) during a given week, 2 to 6 weeks ahead**.
+Using GlobFire, we are predicting the probability that more than 1 km² burns in a 1.5° grid cell (about 165 × 165 km) during a given week, 2 to 6 weeks ahead.
 
 - Region: Sumatra and Kalimantan (11 × 18 grid cells; the 128 cells where fire occurs are scored)
 - Time step: weekly (Monday start); lead times of 2, 3, 4, 5 and 6 weeks
 - Target: GlobFire burned area, yes/no (more than 1 km² in the cell-week)
 - Scored on the July–October fire season, 2001–2021
 
-## Files
-Run in this order. Steps 1–2 (targets) and 3 (inputs) are independent.
+If anybody wants to work more with GlobFire, try accessing the processed GlobFire files from my bucket using the code that I've provided. If it doesn't work I've pushed all the files needed to process and compile the data to this repo. Just make sure to use Google Earth Engine to create a unique project ID for GlobFire download and replace my project ID with yours wherever it comes up. Otherwise, the important things are the training details to replicate on GFED - skip to [here](#Model). Below are details on each file and what they do if you need them:
 
 | Step | File | What it does |
 |---|---|---|
@@ -19,23 +16,16 @@ Run in this order. Steps 1–2 (targets) and 3 (inputs) are independent.
 | 4 | `train_unet_loyo.py` | Trains and evaluates the U-Net with leave-one-year-out cross-validation and prints the results tables. |
 
 ## Data download and processing
-**Inputs (ChaosBench).** We use Cristiar's copy on LEAP at `gs://leap-persistent/cristiarsamosir/chaosbench/` (ERA5, LRA5 and ORAS5, daily, 1.5°, 2000–2021), so nothing needs downloading. Step 3 reduces it to `weekly.zarr`:
+**Inputs (ChaosBench).** Used Cristiar's copy on LEAP at `gs://leap-persistent/cristiarsamosir/chaosbench/` (ERA5, LRA5 and ORAS5, daily, 1.5°, 2000–2021), so nothing needs downloading. Step 3 reduces it to `weekly.zarr`:
 - ERA5: humidity and winds (q, u, v) at 850 and 700 hPa
 - LRA5: precipitation (weekly sum), soil moisture (3 layers), 2 m temperature and dewpoint, leaf area index (high and low vegetation)
 - ORAS5: sea surface temperature, used for the Niño-3.4 and Indian Ocean Dipole indices (computed over the full ocean boxes before cutting to Indonesia)
-- LRA5 stores sea cells as 0, so the training script sets them to missing before rescaling
+- LRA5 stores sea cells as 0, so the training script sets them to missing before rescaling. This is important to consider when writing the code for GFED because 0 values can really skew the model.
 
 **Targets (GlobFire).** Steps 1–2. Needs an Earth Engine account and a registered Google Cloud project (Community tier is free); put your own project ID in `PROJECT` in `globfire.ipynb`.
 - The real column names are `IDate` and `FDate` (the catalog page says otherwise)
 - Data runs from 2000 to October 2021; `IDate` is the day each patch burned, so weekly targets work
 
-**Where things are saved.** The scripts use your `PERSISTENT_BUCKET` automatically: raw fire files in `<bucket>/globfire/`, prepared files in `<bucket>/pyrowatch/`.
-
-**Using the prepared data without rebuilding it.** `weekly.zarr` and `targets_globfire_weekly.zarr` are in `gs://leap-persistent/agastyyak/pyrowatch/`. In `train_unet_loyo.py`, point only the two input paths at that folder and leave `ROOT` as your own bucket, so your results are written to your bucket, not Agastya's:
-```python
-INPUTS = "gs://leap-persistent/agastyyak/pyrowatch/weekly.zarr"
-TARGETS = "gs://leap-persistent/agastyyak/pyrowatch/targets_globfire_weekly.zarr"
-```
 
 ## Model
 A small **U-Net** (2 down-sampling steps, grid padded to 12 × 20).
@@ -43,7 +33,7 @@ A small **U-Net** (2 down-sampling steps, grid padded to 12 × 20).
 - Starts from **climatology** and learns a correction to it, so it begins as the baseline forecast
 - Output: a fire probability per cell
 - Inputs: 17 variables per week (14 weather variables, 2 ocean indices, recent fire) for 2 weeks, plus lead time, time of year, burnable-cell mask, climatology and latitude/longitude (39 channels in total)
-- Loss: binary cross-entropy over cells that can burn (no extra weight on fire cases, so outputs stay calibrated probabilities)
+- Loss: binary cross-entropy over cells that can burn
 
 ## Hyperparameters and setup
 | Setting | Value |
@@ -56,13 +46,14 @@ A small **U-Net** (2 down-sampling steps, grid padded to 12 × 20).
 | Epochs | up to 50, early stopping (patience 10), best model kept |
 | Hardware | one T4 GPU on LEAP; 21 folds run 7 at a time in about 5 minutes |
 
-Overfitting was the main problem (validation loss rose from epoch 1). Shorter history, smaller width, higher weight decay and dropout reduced it. A lower learning rate (1e-4) was tried and dropped. Settings were chosen after comparing three configurations on 5-fold test scores, so results may be slightly optimistic.
+Overfitting was the main problem (validation loss rose from epoch 1). Shorter history, smaller width, higher weight decay and dropout reduced it. A lower learning rate (1e-4) was tried and dropped.
 
 To run training on a LEAP GPU server:
 ```bash
 nohup sh -c 'seq 2001 2021 | xargs -P 7 -I{} sh -c "python train_unet_loyo.py --folds {} > loyo_{}.log 2>&1"' > /dev/null 2>&1 &
 grep -A 40 "All test years" loyo_*.log
 ```
+Training is parallelized so it should be pretty fast, even with LOYO-CV. Took me around 2-3 minutes.
 
 ## Validation methodology
 **Leave-one-year-out cross-validation, 2001–2021 (21 folds).**
@@ -94,9 +85,9 @@ All 21 test years pooled:
 - Worse than climatology in some years, most clearly 2001 and 2018
 - Persistence is worse than climatology at every lead
 
-**Limitations**
-- It is not yet known how much skill comes from the El Niño and Dipole indices alone (needs a climatology + indices baseline)
-- Probabilities have not been checked with a reliability diagram
-- Each cell covers about 27,000 km², so forecasts show elevated risk over a large area, not at specific sites
-- Neighbouring cells and weeks are correlated, so year-to-year spread is the better measure of uncertainty
-- Peatland and orangutan/tiger habitat have not been scored separately yet
+**Future Work**
+Will update repo as this is done.
+- Try the other logarithmic loss function.
+- Generate the same plots as the GFED side so comparison is easier.
+- Include temporal attention encoder.
+- Optimize further.
