@@ -19,7 +19,7 @@ To test target sensitivity against Maryam's GFED5.1 run, the baseline `h2` U-Net
 **Key Takeaways**
 * **Lead-time shape:** GlobFire skill starts higher and decays cleanly (`27.1% → 19.9%`), consistent with daily observed burn dates (`IDate`). GFED5.1 rises from `21.7%` to `26.3%` at 5w because monthly burned area is disaggregated by daily emissions, linking weeks within each month.
 * **Outlier sensitivity under MSE:** Squared error severely amplifies over-predictions in moderate GlobFire years (`2018`: `-305.5%` at 2w / `-335.3%` at 3w; `2012`: `-143.5%` at 2w) and inflates near-zero quiet years (`2020`: `+95.3%`; `2021`: `+89.3%`).
-* **Primary target decision:** Binary probability (`P(burned > 1 km²)`, BCE / BSS) remains PyroWatch's primary target—it is directly actionable for threshold-based alerting and far more stable across years than continuous `log1p` MSE.
+* **Primary target decision:** Binary probability (`P(burned > 1 km²)`, BCE / BSS) is directly actionable for threshold-based detecting and is more stable than continuous probability
 
 <!-- PLACEHOLDER: Insert Plot 1a — Pooled MSE skill vs. lead time (2–6w) for GlobFire vs. GFED5.1 log1p U-Net and persistence -->
 <!-- PLACEHOLDER: Insert Plot 1b — Per-year MSE skill bar chart (2001–2021) highlighting quiet-year inflation (2020/2021) and 2012/2018 outliers -->
