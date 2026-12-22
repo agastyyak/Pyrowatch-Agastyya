@@ -51,7 +51,7 @@ All models below use the exact same GlobFire `> 1 km²` binary target, unweighte
 ## 3. Logistic Regression Baseline (Climatology + Niño-3.4 + IOD)
 
 ### Justification & Literature Context
-Climatology only captures typical seasonal timing and gives the same probability in a wet La Niña (`2020`) as a strong El Niño (`2015`). Adding a two-index logistic regression baseline separates **seasonal climate signal** from **true subseasonal ML value-add**—testing whether local weather, soil/vegetation memory, recent fire, and 2D spatial convolutions beat two global SST indices.
+Climatology only captures typical seasonal timing and gives the same probability in a wet La Niña (`2020`) as a strong El Niño (`2015`). Adding a two-index logistic regression baseline separates **seasonal climate signal** from **true subseasonal ML value-add**, testing whether local weather, soil/vegetation memory, recent fire, and 2D spatial convolutions beat two global SST indices.
 
 * **Halim et al. (2026)** (*JEPIN*, West Kalimantan): Benchmarks logistic regression with lagged fire counts, ONI, and seasonality against climatology and XGBoost.
 * **Preisler & Westerling (2007)** (*J. Appl. Meteorol. Climatol.*): Classic grid-cell probabilistic fire framework using logistic regression with climate indices against location-month climatology.
@@ -83,3 +83,10 @@ $$\text{logit}\,P(\text{burned}_{t+L} > 1\text{ km}^2) = \text{logit}(\text{clim
 <!-- PLACEHOLDER: Insert Plot 3a — Full BSS vs. lead time curve (U-Net h2, U-TAE h2/h4/h12, LR baseline, Persistence) -->
 <!-- PLACEHOLDER: Insert Plot 3b — Paired per-year BSS difference (U-Net h2 minus LR baseline) showing 2015 LR collapse and 2001/2018 U-Net misses -->
 <!-- PLACEHOLDER: Insert Plot 3c — Mean BSS by fire-rate tertile (quiet / ordinary / big) comparing U-Net (h2) vs. LR baseline -->
+
+**Potential Future Steps**
+The performance of U-TAE can be improved a lot, as we have to consider different things with respect to U-TAE. We can add:
+- Residual shortcutting (lets attention summarize history but doesn’t disregard current conditions)
+- Use separate variable + temporal attention (avoids forcing one spatial map to assign identical weights to variables that may change at different paces)
+- Introduce gaussian noise to normalized input (used in the paper that introduced L-TAE)
+
