@@ -1,7 +1,4 @@
-# PyroWatch — Summary of Findings
-
-Subseasonal wildfire forecasting over Sumatra and Kalimantan (`1.5°` grid, weekly leads 2–6 weeks, July–October, Leave-One-Year-Out CV).
-
+# Summary of Findings
 ---
 
 ## 1. Continuous Target (`log1p` % Burned): GlobFire vs. GFED5.1
