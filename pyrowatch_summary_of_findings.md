@@ -74,11 +74,6 @@ $$\text{logit}\,P(\text{burned}_{t+L} > 1\text{ km}^2) = \text{logit}(\text{clim
 | **LR (Niño-3.4 + IOD)** | 5.1% | 4.6% | 4.2% | 3.9% | 3.6% | 15 → 15 / 21 |
 | **Persistence (4-week)** | -6.4% | -21.2% | -31.9% | -40.2% | -47.0% | — |
 
-**Key Takeaways**
-* **U-Net adds substantial signal beyond ENSO/IOD:** Beats LR by **+14.7 pp at 2w** down to **+9.1 pp at 6w** (winning **18/21** years at 2w and **15/21** at 6w). Even `U-TAE (h12)` outperforms LR in `12/21` years at 2w.
-* **`2015` outlier caveat:** LR extrapolated extreme SST anomalies in `2015` (`-70.6% → -59.2%`), depressing its pooled score. Excluding `2015`, LR's unweighted mean rises to `10.1% → 7.5%` (median across all 21 years: `5.5% → 3.4%`), meaning the U-Net still adds roughly **+9.6–10.0 pp at 2w** and **+5.0–5.3 pp at 6w**.
-* **Ordinary years remain hard for both:** In the 7 ordinary-fire years, LR averages `-2.1% → -1.6%` and U-Net (`h2`) averages `+0.6% → -4.0%`, pointing to genuinely low predictability in neutral seasons.
-* **Where LR beats U-Net:** LR stayed steady or positive in every deep negative U-Net miss—`2001` (`+12.8%` vs. `-7.7%` at 2w; `+5.9%` vs. `-32.7%` at 6w), `2018` (`-2.8%` vs. `-16.2%` at 2w; `+0.1%` vs. `-23.0%` at 6w), and `2007` (`-2.3%` vs. `-8.9%` at 2w)—suggesting a simple **U-Net + LR blend** may stabilize those folds.
 
 <!-- PLACEHOLDER: Insert Plot 3a — Full BSS vs. lead time curve (U-Net h2, U-TAE h2/h4/h12, LR baseline, Persistence) -->
 <!-- PLACEHOLDER: Insert Plot 3b — Paired per-year BSS difference (U-Net h2 minus LR baseline) showing 2015 LR collapse and 2001/2018 U-Net misses -->
