@@ -6,8 +6,8 @@
 - **Metric:** Pooled Brier Skill Score (**BSS**) relative to climatology (`BSS = 0` matches historical averages; higher is better).
 - **Inputs:** 14 normalized ERA5/LRA5 atmospheric and land variables, 2 normalized ocean indices (`Niño-3.4`, `IOD`), binary fire history, and 5 static context channels (lead time, seasonal sin/cos, burnable mask, `logit(climatology)`).
 
-## What Was Done (Residual Shortcutting in Plain English)
-Think of a residual shortcut like **editing a draft instead of writing from a blank page**. Normally, a neural network has to rebuild the entire fire forecast from scratch at every step, which makes it easy to lose track of useful information or overreact to noise. Residual shortcuts give the model a direct "fast lane" to carry forward what it already knows, so it only has to learn the **small adjustments**.
+## Residual Shortcutting
+Normally, a neural network has to rebuild the entire fire forecast from scratch at every step, which makes it easy to lose track of useful information or overreact to noise. Residual shortcuts give the model a direct fast track to carry forward what it already knows, so it only has to learn the **small adjustments**.
 
 We added three of these shortcuts:
 
