@@ -27,6 +27,16 @@ We added three of these shortcuts:
 | **5 weeks** | 15.0% | 15.9% | 15.1% | **16.6%** |
 | **6 weeks** | 13.5% | 14.4% | 13.8% | **15.3%** |
 
+## Final Ensemble vs. U-Net (`h2`) (Pooled BSS)
+
+| Lead | `Res-U-TAE` Ensemble (`h2+h4+h12`) | `U-Net (h2)` | Gain (Ensemble vs. U-Net) |
+| :--- | :---: | :---: | :---: |
+| **2 weeks** | **21.8%** | 19.8% | **+2.0 pp** |
+| **3 weeks** | **19.5%** | 17.5% | **+2.0 pp** |
+| **4 weeks** | **17.8%** | 15.7% | **+2.1 pp** |
+| **5 weeks** | **16.6%** | 14.3% | **+2.3 pp** |
+| **6 weeks** | **15.3%** | 12.7% | **+2.6 pp** |
+
 ## Final Ensemble vs. Baselines (Pooled BSS)
 
 | Lead | `Res-U-TAE` Ensemble (`h2+h4+h12`) | LR (`Niño-3.4 + IOD`) | Climatology | 4-wk Persistence |
