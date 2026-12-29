@@ -9,13 +9,12 @@
 ## Residual Shortcutting
 Normally, a neural network has to rebuild the entire fire forecast from scratch at every step, which makes it easy to lose track of useful information or overreact to noise. Residual shortcuts give the model a direct fast track to carry forward what it already knows, so it only has to learn the **small adjustments**.
 
-We added three of these shortcuts:
+Added three of these shortcuts:
 
 - **Internal block shortcuts (encoder & decoder):** At each processing stage, the model passes its starting notes straight through to the end of that step and only adds refinements on top. This keeps the learning process steady and prevents earlier details from getting diluted.
 - **A "volume dial" for past weeks (temporal attention skip):** When looking back over multiple weeks of history, the model starts by trusting **only the most recent week**. A learnable dial initialized at `0` slowly turns up older weeks only if they actually improve accuracy on unseen years. This stopped the sharp accuracy drop that used to happen when feeding in 12 weeks of history.
 - **Starting from historical averages (output shortcut):** Instead of guessing blindly at first, the model begins with the long-term seasonal average for each location and week, then learns only the shifts caused by current weather and ocean conditions.
-- **Gaussian input noise test:** We tried adding a small amount of random noise (`σ = 0.05`) to the weather inputs during training to see if it helped the model generalize. It slightly lowered accuracy on `h2` (`20.6% → 11.9%` BSS vs. `21.4% → 13.5%` without noise), so the final runs use clean inputs.
-- **Equal-weight ensemble:** We averaged the predicted probabilities across the `h2`, `h4`, and `h12` models with no extra training (`p_ens = (p_h2 + p_h4 + p_h12) / 3`). Because the three history lengths miss different years, averaging them smooths out individual mistakes.
+- **Equal-weight ensemble:** Averaged the predicted probabilities across the `h2`, `h4`, and `h12` models with no extra training (`p_ens = (p_h2 + p_h4 + p_h12) / 3`). Because the three history lengths miss different years, averaging them smooths out individual mistakes.
 
 ## Res-U-TAE Performance by History Length (LOYO, Jul–Oct `2001–2021`)
 
