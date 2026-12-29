@@ -1,19 +1,21 @@
-# PyroWatch — Subseasonal Wildfire Forecasting (`Res-U-TAE` LOYO)
+# PyroWatch: Subseasonal Wildfire Forecasting (`Res-U-TAE` LOYO)
 
 ## Overview
-- **Goal:** Predict weekly probability of burned area **> 1 km²** (GlobFire, `2001–2021`, July–October) over Sumatra/Kalimantan at **2–6 week lead times**.
-- **Validation:** Leave-One-Year-Out (LOYO) cross-validation — 21 folds (`18` train, `2` val, `1` test year per fold).
-- **Metric:** Pooled Brier Skill Score (**BSS**) relative to climatology (`BSS = 0` equals climatology; higher is better).
-- **Inputs:** 14 normalized ERA5/LRA5 atmospheric & land variables, 2 normalized SST indices (`Niño-3.4`, `IOD`), binary fire history, and 5 static context channels (lead, seasonal sin/cos, burnable mask, `logit(climatology)`).
+- **Goal:** Predict the weekly probability of burned area **> 1 km²** (GlobFire, `2001–2021`, July–October) over Sumatra and Kalimantan at **2–6 week lead times**.
+- **Validation:** Leave-One-Year-Out (LOYO) cross-validation using 21 folds (`18` train, `2` val, `1` test year per fold).
+- **Metric:** Pooled Brier Skill Score (**BSS**) relative to climatology (`BSS = 0` matches historical averages; higher is better).
+- **Inputs:** 14 normalized ERA5/LRA5 atmospheric and land variables, 2 normalized ocean indices (`Niño-3.4`, `IOD`), binary fire history, and 5 static context channels (lead time, seasonal sin/cos, burnable mask, `logit(climatology)`).
 
-## What Was Done (Residual Shortcutting — Conceptually)
-Rather than forcing the network to relearn fire risk from scratch at every step, three residual shortcuts let it learn **small corrections** on top of stable baselines:
+## What Was Done (Residual Shortcutting in Plain English)
+Think of a residual shortcut like **editing a draft instead of writing from a blank page**. Normally, a neural network has to rebuild the entire fire forecast from scratch at every step, which makes it easy to lose track of useful information or overreact to noise. Residual shortcuts give the model a direct "fast lane" to carry forward what it already knows, so it only has to learn the **small adjustments**.
 
-- **Internal `ResBlock` shortcuts (encoder & decoder):** Each conv block adds its input directly to its output (`GELU(conv(x) + skip(x))`), improving gradient flow and helping each spatial block refine features instead of rebuilding them.
-- **Gated `LTAE2d` bottleneck skip:** Around the temporal attention layer, the model outputs `x_last + res_scale * attn_out`, where `res_scale` is a learnable scalar initialized at **`0`**. It starts by trusting only the latest week and gradually mixes in multi-week attention only when it improves validation loss. This stopped the overfitting collapse previously seen on longer histories (`h12`).
-- **Output climatology-logit residual:** The final `1×1` conv is zero-initialized and added to `logit(climatology)` before `sigmoid`, so training begins at climatology and only learns deviations.
-- **Gaussian input noise ablation:** Tested adding `σ = 0.05` training-time noise to normalized continuous inputs (from the L-TAE paper) on `h2`. It slightly reduced skill (`20.6% → 11.9%` BSS vs. `21.4% → 13.5%` clean), so the final runs keep clean inputs.
-- **Equal-weight ensemble:** Averaged the saved probability predictions across `h2`, `h4`, and `h12` with zero extra training (`p_ens = (p_h2 + p_h4 + p_h12) / 3`), canceling out single-history misses in different years.
+We added three of these shortcuts:
+
+- **Internal block shortcuts (encoder & decoder):** At each processing stage, the model passes its starting notes straight through to the end of that step and only adds refinements on top. This keeps the learning process steady and prevents earlier details from getting diluted.
+- **A "volume dial" for past weeks (temporal attention skip):** When looking back over multiple weeks of history, the model starts by trusting **only the most recent week**. A learnable dial initialized at `0` slowly turns up older weeks only if they actually improve accuracy on unseen years. This stopped the sharp accuracy drop that used to happen when feeding in 12 weeks of history.
+- **Starting from historical averages (output shortcut):** Instead of guessing blindly at first, the model begins with the long-term seasonal average for each location and week, then learns only the shifts caused by current weather and ocean conditions.
+- **Gaussian input noise test:** We tried adding a small amount of random noise (`σ = 0.05`) to the weather inputs during training to see if it helped the model generalize. It slightly lowered accuracy on `h2` (`20.6% → 11.9%` BSS vs. `21.4% → 13.5%` without noise), so the final runs use clean inputs.
+- **Equal-weight ensemble:** We averaged the predicted probabilities across the `h2`, `h4`, and `h12` models with no extra training (`p_ens = (p_h2 + p_h4 + p_h12) / 3`). Because the three history lengths miss different years, averaging them smooths out individual mistakes.
 
 ## Res-U-TAE Performance by History Length (LOYO, Jul–Oct `2001–2021`)
 
@@ -36,8 +38,8 @@ Rather than forcing the network to relearn fire risk from scratch at every step,
 | **6 weeks** | **15.3%** | 3.6% | 0.0% | -47.0% |
 
 ## Key Takeaways
-- Residual shortcuts eliminated the history-length collapse (`h12` jumped from `12.7% → 20.1%` at 2w and `7.1% → 13.8%` at 6w vs. plain `U-TAE`).
-- `h2` is strongest at short leads (`2–3w`), `h4` leads at longer leads (`4–6w`), and the **equal-weight ensemble (`21.8% → 15.3%` BSS)** beats every single model and baseline across all leads.
+- Residual shortcuts fixed the long-history drop: `h12` jumped from `12.7% → 20.1%` at 2 weeks and `7.1% → 13.8%` at 6 weeks compared to the plain `U-TAE`.
+- `h2` performs best at short leads (`2–3w`), `h4` performs best at longer leads (`4–6w`), and the **equal-weight ensemble (`21.8% → 15.3%` BSS)** beats every single model and baseline at every lead.
 
 ## Quick Run
 ```bash
